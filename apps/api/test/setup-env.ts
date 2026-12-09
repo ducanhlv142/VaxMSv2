@@ -12,4 +12,5 @@ Object.assign(process.env, {
   SMTP_URL: '',
   GOOGLE_CLIENT_ID: '',
   AUTH_RATE_LIMIT: '1000',
+  PUBLIC_API_URL: process.env.PUBLIC_API_URL ?? 'http://localhost:3000',
 });

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/authentication';
 import { DataSource, LessThan } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
+import { isLockConflict } from '../../../database/errors.js';
 import { AuthSession } from '../../../entities/index.js';
 
 /** `SessionStore` on MySQL. Each method is one statement, as the contract asks. */
@@ -28,7 +29,6 @@ export class TypeOrmSessionStore implements SessionStore {
   }
 
   async createSession(record: SessionRecord): Promise<void> {
-    await this.repo.delete({ expiresAt: LessThan(record.createdAt) });
     await this.repo.insert(
       this.repo.create({
         id: record.id,
@@ -40,6 +40,13 @@ export class TypeOrmSessionStore implements SessionStore {
         metadata: record.metadata ?? null,
       }) as QueryDeepPartialEntity<AuthSession>,
     );
+    // Housekeeping, after the insert and on its own: concurrent sign-ins pruning the same
+    // index range can deadlock, and losing a prune is harmless (the next sign-in does it).
+    try {
+      await this.repo.delete({ expiresAt: LessThan(record.createdAt) });
+    } catch (err) {
+      if (!isLockConflict(err)) throw err;
+    }
   }
 
   async touchSession(id: string, lastActiveAt: Date): Promise<void> {

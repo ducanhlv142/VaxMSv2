@@ -79,14 +79,12 @@ export class UsersService {
         }),
       );
       if (dto.role === 'customer') {
-        await em
-          .getRepository(Patient)
-          .insert({
-            ownerId: u.id,
-            relationship: 'self',
-            fullName: u.fullName,
-            phone: u.phone,
-          });
+        await em.getRepository(Patient).insert({
+          ownerId: u.id,
+          relationship: 'self',
+          fullName: u.fullName,
+          phone: u.phone,
+        });
       }
       await this.audit.record(
         {

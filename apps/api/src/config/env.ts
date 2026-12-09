@@ -4,6 +4,12 @@ const bool = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
 
+/** An optional URL where an empty string (as docker compose passes unset variables) means "not set". */
+const optionalUrl = z.preprocess(
+  (v) => (v === '' ? undefined : v),
+  z.url().optional(),
+);
+
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -40,6 +46,32 @@ export const envSchema = z.object({
 
   GOOGLE_CLIENT_ID: z.string().default(''),
 
+  /** Public base URL of the API, for gateway callbacks (IPN, return). Defaults to APP_URL (API behind the same domain at /api). */
+  PUBLIC_API_URL: optionalUrl,
+
+  /**
+   * mock: built-in fake gateway (development only)
+   * sandbox: VNPay sandbox / MoMo test environment, test cards, no real money
+   * production: real money
+   */
+  PAYMENT_MODE: z.enum(['mock', 'sandbox', 'production']).default('mock'),
+  /** Minutes an online-payment booking holds its seat before it expires. */
+  PAYMENT_TIMEOUT_MINUTES: z.coerce
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60)
+    .default(30),
+  VNPAY_TMN_CODE: z.string().default(''),
+  VNPAY_HASH_SECRET: z.string().default(''),
+  /** Override the gateway URLs (defaults depend on PAYMENT_MODE). */
+  VNPAY_PAY_URL: optionalUrl,
+  VNPAY_API_URL: optionalUrl,
+  MOMO_PARTNER_CODE: z.string().default(''),
+  MOMO_ACCESS_KEY: z.string().default(''),
+  MOMO_SECRET_KEY: z.string().default(''),
+  MOMO_ENDPOINT: optionalUrl,
+
   /** Requests per minute per IP: all routes, and sign-in/sign-up/reset routes. */
   RATE_LIMIT: z.coerce.number().int().min(1).default(300),
   AUTH_RATE_LIMIT: z.coerce.number().int().min(1).default(10),
@@ -60,6 +92,27 @@ export function validateEnv(raw: Record<string, unknown>): Env {
     if (!env.SMTP_URL) throw new Error('SMTP_URL is required in production');
     if (!env.DB_PASSWORD)
       throw new Error('DB_PASSWORD is required in production');
+    if (env.PAYMENT_MODE === 'mock')
+      throw new Error(
+        'PAYMENT_MODE=mock is for development; use sandbox or production',
+      );
+  }
+  if (env.PAYMENT_MODE === 'production') {
+    const vnpay = !!(env.VNPAY_TMN_CODE && env.VNPAY_HASH_SECRET);
+    const momo = !!(
+      env.MOMO_PARTNER_CODE &&
+      env.MOMO_ACCESS_KEY &&
+      env.MOMO_SECRET_KEY
+    );
+    if (!vnpay && !momo)
+      throw new Error(
+        'PAYMENT_MODE=production needs VNPay or MoMo credentials',
+      );
+    if (new URL(env.PUBLIC_API_URL ?? env.APP_URL).protocol !== 'https:') {
+      throw new Error(
+        'PAYMENT_MODE=production needs an https PUBLIC_API_URL / APP_URL for payment callbacks',
+      );
+    }
   }
   return env;
 }

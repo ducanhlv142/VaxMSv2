@@ -1,10 +1,9 @@
 import { Logger, StandardSchemaValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule, trustedOrigins } from './app.module.js';
-import type { Env } from './config/env.js';
+import { validateEnv, type Env } from './config/env.js';
 
 export function configureApp(app: NestExpressApplication, env: Env) {
   app.setGlobalPrefix('api');
@@ -18,20 +17,14 @@ export function configureApp(app: NestExpressApplication, env: Env) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
-    bufferLogs: false,
-  });
-  const config = app.get<ConfigService<Env, true>>(ConfigService);
-  const env = { ...process.env } as unknown as Env;
-  Object.assign(env, {
-    APP_URL: config.get('APP_URL', { infer: true }),
-    TRUSTED_ORIGINS: config.get('TRUSTED_ORIGINS', { infer: true }),
-    TRUST_PROXY: config.get('TRUST_PROXY', { infer: true }),
-    PORT: config.get('PORT', { infer: true }),
-  });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // ConfigModule has loaded .env into process.env by now.
+  const env = validateEnv(process.env);
   configureApp(app, env);
   await app.listen(env.PORT);
-  new Logger('Bootstrap').log(`API listening on :${env.PORT}`);
+  new Logger('Bootstrap').log(
+    `API listening on :${env.PORT} (payments: ${env.PAYMENT_MODE})`,
+  );
 }
 
 if (process.env.VITEST === undefined) await bootstrap();

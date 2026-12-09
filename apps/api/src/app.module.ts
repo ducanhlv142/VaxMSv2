@@ -11,15 +11,23 @@ import { dataSourceOptions } from './database/options.js';
 import { AccessPolicy } from './modules/auth/access.policy.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { BookingModule } from './modules/booking/booking.module.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { PatientsModule } from './modules/patients/patients.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 export function trustedOrigins(
-  env: Pick<Env, 'APP_URL' | 'TRUSTED_ORIGINS'>,
+  env: Pick<Env, 'APP_URL' | 'TRUSTED_ORIGINS' | 'PUBLIC_API_URL'>,
 ): string[] {
-  return [new URL(env.APP_URL).origin, ...env.TRUSTED_ORIGINS];
+  const origins = new Set([
+    new URL(env.APP_URL).origin,
+    ...env.TRUSTED_ORIGINS,
+  ]);
+  // The API's own pages (the mock gateway's checkout) post back to it.
+  if (env.PUBLIC_API_URL) origins.add(new URL(env.PUBLIC_API_URL).origin);
+  return [...origins];
 }
 
 @Module({
@@ -78,34 +86,15 @@ export function trustedOrigins(
     AuthModule,
     UsersModule,
     PatientsModule,
+    CatalogModule,
+    BookingModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
 
-function readEnv(config: ConfigService<Env, true>): Env {
-  const keys = [
-    'NODE_ENV',
-    'PORT',
-    'APP_URL',
-    'TRUSTED_ORIGINS',
-    'TRUST_PROXY',
-    'COOKIE_SECURE',
-    'DB_HOST',
-    'DB_PORT',
-    'DB_USER',
-    'DB_PASSWORD',
-    'DB_NAME',
-    'DB_MIGRATIONS_RUN',
-    'DB_ALLOW_PUBLIC_KEY_RETRIEVAL',
-    'SMTP_URL',
-    'MAIL_FROM',
-    'GOOGLE_CLIENT_ID',
-    'RATE_LIMIT',
-    'AUTH_RATE_LIMIT',
-  ] as const;
-  return Object.fromEntries(
-    keys.map((k) => [k, config.get(k, { infer: true })]),
-  ) as Env;
+/** The validated environment (ConfigModule has loaded .env into process.env by the time factories run). */
+function readEnv(_config: ConfigService<Env, true>): Env {
+  return validateEnv(process.env);
 }

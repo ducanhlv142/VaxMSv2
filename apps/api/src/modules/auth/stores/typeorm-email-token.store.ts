@@ -6,6 +6,7 @@ import {
   type EmailTokenStore,
 } from '@nestjs/authentication';
 import { DataSource, LessThanOrEqual } from 'typeorm';
+import { isLockConflict } from '../../../database/errors.js';
 import { EmailToken } from '../../../entities/index.js';
 
 export const EMAIL_TOKEN_CAP = Symbol('EMAIL_TOKEN_CAP');
@@ -42,7 +43,16 @@ export class TypeOrmEmailTokenStore implements EmailTokenStore {
       createdAt: record.createdAt,
       expiresAt: record.expiresAt,
     });
-    await this.repo.delete({ expiresAt: LessThanOrEqual(record.createdAt) });
+    try {
+      await this.prune(record.createdAt);
+    } catch (err) {
+      // Pruning is housekeeping: a concurrent save that deadlocks on it loses nothing.
+      if (!isLockConflict(err)) throw err;
+    }
+  }
+
+  private async prune(now: Date): Promise<void> {
+    await this.repo.delete({ expiresAt: LessThanOrEqual(now) });
     const count = await this.repo.count();
     if (count > this.cap) {
       const excess = await this.repo.find({

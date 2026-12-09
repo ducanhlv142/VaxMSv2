@@ -183,13 +183,11 @@ export class AuthService {
           passwordHash: null,
         }),
       );
-      await em
-        .getRepository(Patient)
-        .insert({
-          ownerId: created.id,
-          relationship: 'self',
-          fullName: created.fullName,
-        });
+      await em.getRepository(Patient).insert({
+        ownerId: created.id,
+        relationship: 'self',
+        fullName: created.fullName,
+      });
       return created;
     });
     if (user.status !== 'active')

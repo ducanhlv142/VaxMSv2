@@ -11,7 +11,8 @@ Viết lại từ đồ án [VaxMS_FA24.SE34](https://github.com/ducanhlv142/Vax
 ## Tiến độ
 
 - [x] **Giai đoạn 1 — Nền móng:** tài khoản, xác thực email, đăng nhập email/Google, quên/đổi mật khẩu, phân quyền (admin/staff/doctor/customer), quản lý user, hồ sơ tiêm cho gia đình, audit log, Docker, CI
-- [ ] **Giai đoạn 2 — Nghiệp vụ:** vaccine, kho theo lô/hạn dùng, lịch tiêm & slot, đặt lịch, thanh toán VNPay/MoMo (IPN), đổi/hủy lịch, tự hủy đơn chưa thanh toán, chat realtime
+- [x] **Giai đoạn 2 — Nghiệp vụ:** vaccine + phác đồ mũi, cơ sở, kho theo lô/hạn dùng (FEFO), ca tiêm, đặt lịch, thanh toán VNPay/MoMo (sandbox ↔ production), đổi/hủy lịch, hoàn tiền, tự hủy đơn chưa thanh toán, check-in/tiêm tại quầy, sổ tiêm
+- [ ] **Giai đoạn 2b:** chat realtime khách ↔ nhân viên
 - [ ] **Giai đoạn 3 — Tính năng mới:** phác đồ nhiều mũi + nhắc lịch, sổ tiêm điện tử + PDF + QR check-in, dashboard
 - [ ] **Giai đoạn 4 — Giao diện mới**
 - [ ] **Giai đoạn 5 — Hướng dẫn deploy, backup, giám sát**
@@ -67,6 +68,35 @@ docker compose exec api node dist/cli/create-admin.js you@example.com "Tên bạ
 
 API lắng nghe ở `127.0.0.1:3000`. Đặt reverse proxy có HTTPS (Caddy, Nginx) phía trước. Session cookie mặc định chỉ gửi qua HTTPS.
 
+## Thanh toán: test trước, chạy thật sau
+
+Một biến `PAYMENT_MODE` quyết định tiền đi đâu, **không phải sửa code**:
+
+| `PAYMENT_MODE` | Dùng khi | Tiền |
+|---|---|---|
+| `mock` | Dev trên máy, chưa có tài khoản cổng | Không có. API tự hiện trang "cổng giả lập" với nút thành công/thất bại. Bị chặn khi `NODE_ENV=production` |
+| `sandbox` | Chạy thử trên server (staging, demo) | Không có. VNPay sandbox (thẻ test NCB) và MoMo test (app MoMo Test) |
+| `production` | Đưa vào hoạt động | **Thật**. Thiếu key hoặc callback không phải HTTPS thì app không khởi động |
+
+Lấy key:
+- **VNPay sandbox:** đăng ký tại sandbox.vnpayment.vn/devreg, nhận `vnp_TmnCode` + `vnp_HashSecret` qua email. **Production:** ký hợp đồng với VNPay. URL production mặc định là `pay.vnpay.vn` / `merchant.vnpay.vn`; xác nhận lại với VNPay khi ký, sai thì ghi đè bằng `VNPAY_PAY_URL` / `VNPAY_API_URL`.
+- **MoMo test:** tài khoản test trên developers.momo.vn. **Production:** MoMo Business.
+
+Đăng ký với cổng các URL sau (thay domain của bạn):
+
+| | VNPay | MoMo |
+|---|---|---|
+| IPN (server gọi server) | `https://<domain>/api/payments/vnpay/ipn` | tự gửi trong mỗi giao dịch: `/api/payments/momo/ipn` |
+| Return (trình duyệt quay về) | `/api/payments/vnpay/return` | `/api/payments/momo/return` |
+
+Cách xử lý để an toàn:
+- Chỉ đánh dấu đã thanh toán khi có **IPN có chữ ký hợp lệ** hoặc **kết quả truy vấn trực tiếp cổng** (`querydr` / `query`). Trang return không bao giờ tự xác nhận.
+- Thứ tự kiểm tra IPN theo đúng tài liệu VNPay: checksum → mã đơn → số tiền → trạng thái. Trả `RspCode` 97/01/04/02/00 tương ứng.
+- Mỗi lần bấm "Thanh toán" tạo một mã giao dịch mới. Một giao dịch chỉ được ghi nhận một lần (khóa dòng + kiểm trạng thái). Số tiền phải khớp giá lúc đặt.
+- Chạy sandbox trên máy local, cổng không gọi IPN vào được: khi khách quay về trang return, server tự truy vấn cổng để xác nhận.
+- Đơn online giữ chỗ `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Quá hạn thì tự hủy và trả chỗ. Tiền về sau khi đơn đã hủy: còn chỗ thì xác nhận lại, hết chỗ thì chuyển "chờ hoàn tiền".
+- Khách hủy đơn đã trả tiền → "chờ hoàn tiền". Admin hoàn tiền trên trang quản lý của cổng rồi bấm "Đã hoàn tiền".
+
 ## Bảo mật: khác gì bản đồ án
 
 | Bản cũ | Bản mới |
@@ -78,7 +108,11 @@ API lắng nghe ở `127.0.0.1:3000`. Đặt reverse proxy có HTTPS (Caddy, Ngi
 | Đổi mật khẩu so plaintext với hash (luôn sai) | scrypt (chuẩn OWASP), tự nâng cấp hash cũ |
 | Đăng ký email không tạo hồ sơ → không đặt lịch được | Đăng ký tạo luôn hồ sơ chính chủ trong cùng transaction |
 | Form đăng ký/quên mật khẩu lộ email nào đã có tài khoản | Trả lời giống nhau cho mọi email |
-| Chat lấy danh tính từ header client tự gửi | *(giai đoạn 2)* xác thực bằng session |
+| Chat lấy danh tính từ header client tự gửi | *(giai đoạn 2b)* xác thực bằng session |
+| Thanh toán không so số tiền; một mã giao dịch dùng lại được cho nhiều lịch | So số tiền, mã giao dịch duy nhất, ghi nhận đúng một lần |
+| Ca tiêm đếm cả lịch đã hủy, hủy không trả chỗ, đặt đồng thời bị vượt chỗ | Giữ/trả chỗ bằng UPDATE có điều kiện; test 8 người tranh 3 chỗ |
+| Đổi lịch không kiểm tra chủ sở hữu, không kiểm tra chỗ trống | Chỉ chủ lịch được đổi, tối đa 3 lần, kiểm tra chỗ, khoảng cách mũi |
+| Không tự hủy đơn chưa thanh toán (code bị comment) | Job chạy mỗi phút, an toàn khi chạy nhiều instance |
 
 ## Cấu trúc
 
@@ -91,6 +125,9 @@ apps/api/src
 │   ├── auth/        đăng ký, đăng nhập, session store, policy phân quyền
 │   ├── users/       quản lý tài khoản (admin)
 │   ├── patients/    hồ sơ tiêm (bản thân + gia đình)
+│   ├── catalog/     vaccine, phác đồ, cơ sở, kho theo lô
+│   ├── booking/     ca tiêm, đặt/đổi/hủy lịch, quầy check-in & tiêm
+│   ├── payments/    VNPay, MoMo, cổng giả lập; IPN, return, truy vấn
 │   ├── mail/        gửi email + template
 │   ├── audit/       nhật ký thao tác
 │   └── health/

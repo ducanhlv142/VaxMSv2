@@ -79,3 +79,64 @@ export const templates = {
     };
   },
 };
+
+export function appointmentMail(
+  kind: 'booked' | 'paid' | 'cancelled' | 'rescheduled' | 'expired' | 'refund',
+  a: {
+    code: string;
+    patientName: string;
+    vaccineName: string;
+    doseNumber: number;
+    centerName: string;
+    centerAddress: string;
+    date: string;
+    startTime: string;
+    price: number;
+    url: string;
+  },
+) {
+  const when = `${a.startTime.slice(0, 5)} ngày ${a.date.split('-').reverse().join('/')}`;
+  const money = `${a.price.toLocaleString('vi-VN')} đ`;
+  const subjects = {
+    booked: `Đã đặt lịch tiêm ${a.code}`,
+    paid: `Thanh toán thành công lịch tiêm ${a.code}`,
+    cancelled: `Đã hủy lịch tiêm ${a.code}`,
+    rescheduled: `Đã đổi lịch tiêm ${a.code}`,
+    expired: `Lịch tiêm ${a.code} đã hết hạn thanh toán`,
+    refund: `Lịch tiêm ${a.code}: chờ hoàn tiền`,
+  } as const;
+  const notes = {
+    booked:
+      'Vui lòng đến đúng giờ và mang theo giấy tờ tùy thân. Thanh toán tại quầy.',
+    paid: 'Lịch tiêm đã được xác nhận. Vui lòng đến đúng giờ và mang theo giấy tờ tùy thân.',
+    cancelled: 'Lịch tiêm đã được hủy theo yêu cầu.',
+    rescheduled: 'Lịch tiêm đã được chuyển sang thời gian mới bên dưới.',
+    expired:
+      'Lịch tiêm chưa được thanh toán đúng hạn nên đã tự hủy. Bạn có thể đặt lại bất cứ lúc nào.',
+    refund:
+      'Khoản thanh toán sẽ được hoàn lại. Nhân viên sẽ liên hệ nếu cần thêm thông tin.',
+  } as const;
+  const subject = subjects[kind];
+  const rows: [string, string][] = [
+    ['Mã lịch hẹn', a.code],
+    ['Người tiêm', a.patientName],
+    ['Vaccine', `${a.vaccineName} (mũi ${a.doseNumber})`],
+    ['Thời gian', when],
+    ['Địa điểm', `${a.centerName}, ${a.centerAddress}`],
+    ['Chi phí', money],
+  ];
+  const table = `<table cellpadding="6" style="border-collapse:collapse;margin:12px 0">${rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="color:#52606d">${esc(k)}</td><td style="font-weight:bold">${esc(v)}</td></tr>`,
+    )
+    .join('')}</table>`;
+  return {
+    subject,
+    html: layout(
+      subject,
+      `<p>${esc(notes[kind])}</p>${table}${button(a.url, 'Xem lịch hẹn')}`,
+    ),
+    text: `${subject}\n${notes[kind]}\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n${a.url}`,
+  };
+}
