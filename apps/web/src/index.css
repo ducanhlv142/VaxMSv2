@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-600.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-800.css';
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/latin-500.css';
+@import '@fontsource/be-vietnam-pro/latin-600.css';
+@import '@fontsource/be-vietnam-pro/latin-700.css';
+@import '@fontsource/be-vietnam-pro/latin-800.css';
+
+/* Design tokens from the approved mockup. */
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #1a56e8;
+  --color-primary-dark: #1344c2;
+  --color-primary-soft: #8fb2ff;
+  --color-tint: #eaf0ff;
+  --color-navy: #0a1f4d;
+  --color-navy-2: #1b3a7a;
+  --color-ink: #0b1a33;
+  --color-muted: #51607a;
+  --color-line: #e4eaf4;
+  --color-line-strong: #d5deec;
+  --color-bg: #f4f7fd;
+  --color-ok: #067a55;
+  --color-ok-bg: #e3f6ee;
+  --color-ok-bright: #10b981;
+  --color-warn: #8a4b00;
+  --color-warn-bg: #fff1db;
+  --color-warn-bright: #f59e0b;
+  --color-bad: #b42318;
+  --color-bad-bg: #fee9e7;
+  --color-bad-bright: #dc2626;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+  --shadow-card: 0 1px 2px rgba(16, 32, 72, 0.05), 0 16px 32px -20px rgba(16, 32, 72, 0.18);
+  --shadow-float: 0 30px 60px -24px rgba(10, 31, 77, 0.45);
+  --shadow-btn: 0 8px 20px -8px rgba(26, 86, 232, 0.65);
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-float: float-y 6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2s infinite;
+  --animate-drift: drift 14s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes float-y {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(74, 222, 128, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  }
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-24px, 18px); }
+  }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-bg text-ink font-sans; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--color-primary) 45%, transparent); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

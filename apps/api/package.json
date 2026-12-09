@@ -23,7 +23,8 @@
     "create-admin": "node dist/cli/create-admin.js",
     "migration:generate": "nest build && typeorm migration:generate -d dist/database/data-source.js",
     "migration:run": "typeorm migration:run -d dist/database/data-source.js",
-    "migration:register": "node scripts/register-migrations.mjs && prettier --write src/database/migrations/index.ts"
+    "migration:register": "node scripts/register-migrations.mjs && prettier --write src/database/migrations/index.ts",
+    "seed:demo": "node dist/cli/seed-demo.js"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",

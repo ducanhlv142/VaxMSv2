@@ -14,7 +14,7 @@ Viết lại từ đồ án [VaxMS_FA24.SE34](https://github.com/ducanhlv142/Vax
 - [x] **Giai đoạn 2 — Nghiệp vụ:** vaccine + phác đồ mũi, cơ sở, kho theo lô/hạn dùng (FEFO), ca tiêm, đặt lịch, thanh toán VNPay/MoMo (sandbox ↔ production), đổi/hủy lịch, hoàn tiền, tự hủy đơn chưa thanh toán, check-in/tiêm tại quầy, sổ tiêm
 - [x] **Giai đoạn 2b:** chat realtime khách ↔ nhân viên (socket.io, xác thực bằng session)
 - [x] **Giai đoạn 3 — Tính năng mới:** lịch mũi kế tiếp theo phác đồ + email nhắc (mũi sắp tới, quá hạn, lịch hẹn ngày mai), sổ tiêm điện tử (kể cả mũi tiêm nơi khác) + xuất PDF, mã QR lịch hẹn để check-in, dashboard (doanh thu, lượt tiêm, tỉ lệ hủy/vắng, tồn kho thấp, lô sắp hết hạn)
-- [ ] **Giai đoạn 4 — Giao diện mới**
+- [x] **Giai đoạn 4 — Giao diện mới:** React + Vite + TypeScript, Tailwind v4, tông xanh dương, hiệu ứng chuyển động (motion). Trang chủ, danh mục/chi tiết vaccine, đặt lịch 4 bước, vé lịch hẹn có QR + đếm ngược thanh toán + đổi giờ/hủy, sổ tiêm gia đình, tài khoản, chat nổi; khu nhân viên: quầy (quét mã, check-in thu tiền, chọn lô khi tiêm), chat, ca tiêm, kho, vaccine & phác đồ, dashboard, tài khoản. E2E Playwright chạy trong CI
 - [ ] **Giai đoạn 5 — Hướng dẫn deploy, backup, giám sát**
 
 ## Chạy local (dev)
@@ -42,6 +42,12 @@ npm run start:dev
 
 # 4. Tạo admin đầu tiên: link đặt mật khẩu in ra log (khi chưa cấu hình SMTP)
 npm run build && npm run create-admin -- admin@vaxms.local "Quản trị viên"
+#    …hoặc đổ dữ liệu demo vào database trống (mật khẩu mọi tài khoản: Demo@1234):
+#    admin@vaxms.local, staff@vaxms.local, doctor@vaxms.local, lan@vaxms.local
+npm run build && npm run seed:demo
+
+# 5. Web (terminal khác): http://localhost:5173, tự proxy /api sang :3000
+cd ../web && npm ci && npm run dev
 ```
 
 Chưa có `SMTP_URL` thì email không gửi đi mà in ra log, kèm link, để test local.
@@ -58,6 +64,14 @@ npm run test:e2e
 
 Gồm cả bộ contract test của `@nestjs/authentication` cho store session và token email (có test chạy đồng thời).
 
+E2E giao diện (Playwright) chạy trên database có dữ liệu demo, API khởi động với `APP_URL=http://localhost:4173`:
+
+```bash
+cd apps/web && npm run build && npx playwright install chromium && npm run test:e2e
+```
+
+Gồm: tìm vaccine, đặt lịch → thanh toán cổng giả lập → vé đã thanh toán, quầy check-in thu tiền và ghi mũi tiêm, chat hai chiều realtime, dashboard và chặn quyền.
+
 ## Deploy (Docker Compose)
 
 ```bash
@@ -66,7 +80,9 @@ docker compose up -d --build
 docker compose exec api node dist/cli/create-admin.js you@example.com "Tên bạn"
 ```
 
-API lắng nghe ở `127.0.0.1:3000`. Đặt reverse proxy có HTTPS (Caddy, Nginx) phía trước. Session cookie mặc định chỉ gửi qua HTTPS.
+Container `web` (nginx) phục vụ giao diện và chuyển `/api` (kể cả websocket chat) sang API, nên trình duyệt chỉ thấy một origin. Nó lắng nghe ở `127.0.0.1:8080` (đổi bằng `WEB_BIND`, `WEB_PORT`). Đặt reverse proxy có HTTPS (Caddy, Nginx) phía trước cổng này và để `APP_URL` là địa chỉ https công khai. Session cookie mặc định chỉ gửi qua HTTPS.
+
+Ảnh minh hoạ trên trang: xem `apps/web/public/images/README.md`. Thiếu ảnh thì trang tự vẽ hình thay thế.
 
 ## Thanh toán: test trước, chạy thật sau
 
@@ -133,7 +149,16 @@ apps/api/src
 │   ├── mail/        gửi email + template
 │   ├── audit/       nhật ký thao tác
 │   └── health/
-└── cli/create-admin.ts
+└── cli/              create-admin, seed-demo
+
+apps/web/src
+├── lib/             gọi API, đăng nhập/phân quyền, socket, định dạng ngày giờ tiền
+├── components/      UI kit, chat nổi, form hồ sơ, thẻ vaccine
+├── layouts/         khung trang khách và khung khu nhân viên
+└── pages/
+    ├── public/      trang chủ, vaccine, đăng nhập/đăng ký/quên mật khẩu
+    ├── customer/    đặt lịch, lịch hẹn, sổ tiêm, tài khoản
+    └── staff/       quầy, chat, ca tiêm, kho, vaccine, dashboard, tài khoản
 ```
 
 ## Font

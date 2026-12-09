@@ -1,4 +1,6 @@
-# Production-like stack: MySQL + API. The web app joins in the next phase.
+# Production stack: MySQL + API + web (nginx serving the app and proxying /api).
+# Put your TLS reverse proxy (Caddy, Traefik, a load balancer…) in front of the web port
+# and set APP_URL to that public https origin.
 #   cp .env.example .env   # fill in
 #   docker compose up -d --build
 #   docker compose exec api node dist/cli/create-admin.js you@example.com "Your Name"
@@ -29,7 +31,8 @@ services:
     environment:
       NODE_ENV: production
       APP_URL: ${APP_URL:?set APP_URL in .env}
-      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # Hops in front of the API: web nginx + your TLS proxy = 2.
+      TRUST_PROXY: ${TRUST_PROXY:-2}
       DB_HOST: db
       DB_USER: vaxms
       DB_PASSWORD: ${DB_PASSWORD}
@@ -50,8 +53,17 @@ services:
       MOMO_ACCESS_KEY: ${MOMO_ACCESS_KEY:-}
       MOMO_SECRET_KEY: ${MOMO_SECRET_KEY:-}
       MOMO_ENDPOINT: ${MOMO_ENDPOINT:-}
+    # Not published: the web container reaches it as http://api:3000.
+    expose:
+      - "3000"
+
+  web:
+    build: ./apps/web
+    restart: unless-stopped
+    depends_on:
+      - api
     ports:
-      - "127.0.0.1:3000:3000"
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
 
 volumes:
   db-data:

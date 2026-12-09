@@ -36,3 +36,64 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run test:e2e
+
+  web:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: vaxms
+          MYSQL_USER: vaxms
+          MYSQL_PASSWORD: devpass
+          MYSQL_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=3s --health-retries=20
+    env:
+      NODE_ENV: development
+      APP_URL: http://localhost:4173
+      COOKIE_SECURE: "false"
+      DB_HOST: 127.0.0.1
+      DB_USER: vaxms
+      DB_PASSWORD: devpass
+      DB_NAME: vaxms
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      PAYMENT_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+      - name: API with demo data
+        working-directory: apps/api
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+          npm run migration:run
+          npm run seed:demo
+          nohup node dist/main.js > api.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+      - name: Typecheck and build web
+        working-directory: apps/web
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: End-to-end (Chromium)
+        working-directory: apps/web
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+            apps/api/api.log
