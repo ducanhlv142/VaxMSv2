@@ -187,13 +187,23 @@ export class PaymentsService {
       } else if (a.status === 'pending_payment') {
         await appts.update(
           { id: a.id },
-          { status: 'confirmed', paymentStatus: 'paid', paymentDeadline: null },
+          {
+            status: 'confirmed',
+            paymentStatus: 'paid',
+            paymentDeadline: null,
+            paidAt: new Date(),
+          },
         );
         outcome = 'confirmed';
       } else if (a.status === 'expired' && (await this.retakeSeat(em, a))) {
         await appts.update(
           { id: a.id },
-          { status: 'confirmed', paymentStatus: 'paid', paymentDeadline: null },
+          {
+            status: 'confirmed',
+            paymentStatus: 'paid',
+            paymentDeadline: null,
+            paidAt: new Date(),
+          },
         );
         outcome = 'confirmed';
       } else {

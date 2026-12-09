@@ -46,12 +46,10 @@ export class ChatService {
   }
 
   async get(id: string): Promise<Conversation> {
-    const c = await this.db
-      .getRepository(Conversation)
-      .findOne({
-        where: { id },
-        relations: { customer: true, assignedStaff: true },
-      });
+    const c = await this.db.getRepository(Conversation).findOne({
+      where: { id },
+      relations: { customer: true, assignedStaff: true },
+    });
     if (!c)
       throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy cuộc trò chuyện');
     return c;

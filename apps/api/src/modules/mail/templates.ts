@@ -140,3 +140,5 @@ export function appointmentMail(
     text: `${subject}\n${notes[kind]}\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n${a.url}`,
   };
 }
+
+export { button, esc, layout };

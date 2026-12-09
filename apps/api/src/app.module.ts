@@ -16,6 +16,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingModule } from './modules/booking/booking.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
+import { RecordsModule } from './modules/records/records.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { PatientsModule } from './modules/patients/patients.module.js';
@@ -80,6 +81,7 @@ import { UsersModule } from './modules/users/users.module.js';
     CatalogModule,
     BookingModule,
     ChatModule,
+    RecordsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -160,6 +160,11 @@ export class Appointment {
   })
   checkedInAt: Date | null;
 
+  /** When the money came in (gateway confirmation or cash at the desk): revenue is counted on this date. */
+  @Index()
+  @Column({ name: 'paid_at', type: 'datetime', precision: 3, nullable: true })
+  paidAt: Date | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -253,6 +258,14 @@ export class VaccinationRecord {
 
   @Column({ name: 'dose_number', type: 'tinyint', unsigned: true })
   doseNumber: number;
+
+  /** `center`: given here, from an appointment. `external`: entered by the family, given elsewhere (not verified). */
+  @Column({ type: 'varchar', length: 10, default: 'center' })
+  source: 'center' | 'external';
+
+  /** Where an external dose was given. */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  place: string | null;
 
   @Column({ name: 'administered_at', type: 'datetime', precision: 3 })
   administeredAt: Date;

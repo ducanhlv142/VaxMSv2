@@ -15,6 +15,7 @@ import {
 } from './catalog.entity.js';
 import { ChatMessage, Conversation } from './chat.entity.js';
 import { EmailToken } from './email-token.entity.js';
+import { NotificationLog } from './notification-log.entity.js';
 import { Patient } from './patient.entity.js';
 import { User } from './user.entity.js';
 
@@ -28,6 +29,7 @@ export {
   Conversation,
   EmailToken,
   InventoryLot,
+  NotificationLog,
   Patient,
   PaymentTransaction,
   Slot,
@@ -56,4 +58,5 @@ export const ENTITIES = [
   VaccinationRecord,
   Conversation,
   ChatMessage,
+  NotificationLog,
 ];

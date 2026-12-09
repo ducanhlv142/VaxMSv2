@@ -12,8 +12,8 @@ Viết lại từ đồ án [VaxMS_FA24.SE34](https://github.com/ducanhlv142/Vax
 
 - [x] **Giai đoạn 1 — Nền móng:** tài khoản, xác thực email, đăng nhập email/Google, quên/đổi mật khẩu, phân quyền (admin/staff/doctor/customer), quản lý user, hồ sơ tiêm cho gia đình, audit log, Docker, CI
 - [x] **Giai đoạn 2 — Nghiệp vụ:** vaccine + phác đồ mũi, cơ sở, kho theo lô/hạn dùng (FEFO), ca tiêm, đặt lịch, thanh toán VNPay/MoMo (sandbox ↔ production), đổi/hủy lịch, hoàn tiền, tự hủy đơn chưa thanh toán, check-in/tiêm tại quầy, sổ tiêm
-- [ ] **Giai đoạn 2b:** chat realtime khách ↔ nhân viên
-- [ ] **Giai đoạn 3 — Tính năng mới:** phác đồ nhiều mũi + nhắc lịch, sổ tiêm điện tử + PDF + QR check-in, dashboard
+- [x] **Giai đoạn 2b:** chat realtime khách ↔ nhân viên (socket.io, xác thực bằng session)
+- [x] **Giai đoạn 3 — Tính năng mới:** lịch mũi kế tiếp theo phác đồ + email nhắc (mũi sắp tới, quá hạn, lịch hẹn ngày mai), sổ tiêm điện tử (kể cả mũi tiêm nơi khác) + xuất PDF, mã QR lịch hẹn để check-in, dashboard (doanh thu, lượt tiêm, tỉ lệ hủy/vắng, tồn kho thấp, lô sắp hết hạn)
 - [ ] **Giai đoạn 4 — Giao diện mới**
 - [ ] **Giai đoạn 5 — Hướng dẫn deploy, backup, giám sát**
 
@@ -108,7 +108,7 @@ Cách xử lý để an toàn:
 | Đổi mật khẩu so plaintext với hash (luôn sai) | scrypt (chuẩn OWASP), tự nâng cấp hash cũ |
 | Đăng ký email không tạo hồ sơ → không đặt lịch được | Đăng ký tạo luôn hồ sơ chính chủ trong cùng transaction |
 | Form đăng ký/quên mật khẩu lộ email nào đã có tài khoản | Trả lời giống nhau cho mọi email |
-| Chat lấy danh tính từ header client tự gửi | *(giai đoạn 2b)* xác thực bằng session |
+| Chat lấy danh tính từ header client tự gửi | Socket xác thực bằng session cookie, chặn site lạ, kiểm tra lại mỗi phút (đăng xuất/khóa là bị ngắt) |
 | Thanh toán không so số tiền; một mã giao dịch dùng lại được cho nhiều lịch | So số tiền, mã giao dịch duy nhất, ghi nhận đúng một lần |
 | Ca tiêm đếm cả lịch đã hủy, hủy không trả chỗ, đặt đồng thời bị vượt chỗ | Giữ/trả chỗ bằng UPDATE có điều kiện; test 8 người tranh 3 chỗ |
 | Đổi lịch không kiểm tra chủ sở hữu, không kiểm tra chỗ trống | Chỉ chủ lịch được đổi, tối đa 3 lần, kiểm tra chỗ, khoảng cách mũi |
@@ -128,11 +128,17 @@ apps/api/src
 │   ├── catalog/     vaccine, phác đồ, cơ sở, kho theo lô
 │   ├── booking/     ca tiêm, đặt/đổi/hủy lịch, quầy check-in & tiêm
 │   ├── payments/    VNPay, MoMo, cổng giả lập; IPN, return, truy vấn
+│   ├── chat/        chat khách ↔ nhân viên (REST + socket.io)
+│   └── records/     sổ tiêm, lịch mũi kế tiếp, PDF, QR, nhắc lịch, dashboard
 │   ├── mail/        gửi email + template
 │   ├── audit/       nhật ký thao tác
 │   └── health/
 └── cli/create-admin.ts
 ```
+
+## Font
+
+PDF sổ tiêm dùng font Be Vietnam Pro (SIL Open Font License 1.1, `apps/api/assets/fonts/OFL.txt`).
 
 ## License
 

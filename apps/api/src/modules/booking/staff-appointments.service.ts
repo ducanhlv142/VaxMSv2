@@ -107,6 +107,7 @@ export class StaffAppointmentsService {
         Object.assign(patch, {
           paymentStatus: 'paid',
           paymentMethod: 'at_center',
+          paidAt: new Date(),
         });
       }
       await em.getRepository(Appointment).update({ id }, patch);
