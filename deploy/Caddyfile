@@ -1,0 +1,21 @@
+# HTTPS in front of the web container. Caddy gets and renews the Let's Encrypt
+# certificate by itself; DOMAIN must point (DNS A/AAAA record) at this server
+# and ports 80 and 443 must be open.
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy web:80
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Visitors typing www. are sent to the main address.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

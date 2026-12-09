@@ -17,6 +17,9 @@ const qc: QueryClient = new QueryClient({
   }),
 });
 
+// A page loaded fine: allow ErrorPage to reload again after the next release.
+window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('vaxms-reloaded'), 10_000));
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>

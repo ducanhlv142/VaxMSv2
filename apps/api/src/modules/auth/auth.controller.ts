@@ -7,9 +7,11 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
+import type { Env } from '../../config/env.js';
 import type { User } from '../../entities/index.js';
 import {
   changePasswordSchema,
@@ -41,7 +43,18 @@ const SENT = {
 
 @Controller('auth')
 export class AuthController {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  /** What the sign-in page needs to know; the Google client ID is public by design. */
+  @Public()
+  @Get('config')
+  clientConfig() {
+    const id = this.config.get('GOOGLE_CLIENT_ID', { infer: true });
+    return { googleClientId: id || null };
+  }
 
   @Public()
   @Throttle(STRICT)

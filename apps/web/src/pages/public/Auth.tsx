@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
+import { GoogleButton } from '../../components/GoogleButton';
 import { Photo } from '../../components/Illustration';
 import { Button, ButtonLink, Field, Input, Logo, Spinner } from '../../components/ui';
 import { ApiError, post } from '../../lib/api';
@@ -42,13 +43,13 @@ export function Login() {
   const qc = useQueryClient();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const go = (me: Me) => {
+    const next = sp.get('next');
+    nav(next?.startsWith('/') && !next.startsWith('//') ? next : STAFF_ROLES.includes(me.role) ? '/staff' : '/', { replace: true });
+  };
   const m = useMutation({
     mutationFn: () => post<Me>('/auth/login', { email, password }),
-    onSuccess: (me) => {
-      qc.setQueryData(['me'], me);
-      const next = sp.get('next');
-      nav(next?.startsWith('/') && !next.startsWith('//') ? next : STAFF_ROLES.includes(me.role) ? '/staff' : '/', { replace: true });
-    },
+    onSuccess: (me) => { qc.setQueryData(['me'], me); go(me); },
   });
   const unverified = m.error instanceof ApiError && m.error.code === 'EMAIL_NOT_VERIFIED';
   return (
@@ -64,6 +65,7 @@ export function Login() {
           </div>
         )}
         <Button type="submit" size="lg" loading={m.isPending}>Đăng nhập</Button>
+        <GoogleButton onSignedIn={go} />
       </form>
     </Shell>
   );
@@ -75,6 +77,7 @@ function ResendLink({ email }: { email: string }) {
 }
 
 export function Register() {
+  const nav = useNavigate();
   const [f, setF] = useState({ fullName: '', email: '', phone: '', password: '' });
   const [done, setDone] = useState(false);
   const m = useMutation({ mutationFn: () => post('/auth/register', { ...f, phone: f.phone.trim() || undefined }), onSuccess: () => setDone(true) });
@@ -89,6 +92,7 @@ export function Register() {
         <Field label="Mật khẩu" hint="Tối thiểu 8 ký tự">{(id, d) => <Input id={id} aria-describedby={d} type="password" autoComplete="new-password" required minLength={8} value={f.password} onChange={on('password')} />}</Field>
         {m.error && <div role="alert" className="rounded-xl bg-bad-bg px-4 py-3 text-sm text-bad">{errMsg(m.error)}</div>}
         <Button type="submit" size="lg" loading={m.isPending}>Đăng ký</Button>
+        <GoogleButton onSignedIn={() => nav('/', { replace: true })} />
       </form>
     </Shell>
   );

@@ -108,6 +108,11 @@ describe('register → verify → login', () => {
     });
   });
 
+  it('tells the sign-in page whether Google sign-in is on', async () => {
+    const res = await t.http().get('/api/auth/config').expect(200);
+    expect(res.body).toEqual({ googleClientId: null });
+  });
+
   it('rejects a wrong password and an unknown email with the same answer', async () => {
     const a = await t
       .http()

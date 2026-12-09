@@ -66,16 +66,24 @@ test('booking, mock payment, desk check-in and injection, chat both ways', async
   await customer.keyboard.press('Enter');
   await staff.goto('/staff/chat');
   await staff.getByRole('button', { name: /Nguyễn Thị Lan/ }).click();
-  await expect(staff.getByText('Cho hỏi lịch nhắc mũi tiếp theo')).toBeVisible();
+  await expect(staff.locator('[aria-live="polite"]').getByText('Cho hỏi lịch nhắc mũi tiếp theo')).toBeVisible();
   await staff.getByLabel('Trả lời').fill('Hệ thống sẽ email nhắc trước ngày tiêm');
   await staff.keyboard.press('Enter');
-  await expect(customer.getByText('Hệ thống sẽ email nhắc trước ngày tiêm')).toBeVisible({ timeout: 10_000 });
+  await expect(customer.locator('[aria-live="polite"]').getByText('Hệ thống sẽ email nhắc trước ngày tiêm')).toBeVisible({ timeout: 10_000 });
 });
 
-test('admin dashboard and role guard', async ({ browser }) => {
+test('admin dashboard, first-run setup and role guard', async ({ browser }) => {
   const admin = await signIn(browser, 'admin@vaxms.local');
   await admin.goto('/staff/dashboard');
   await expect(admin.getByText('Doanh thu theo ngày')).toBeVisible();
+  await admin.goto('/staff/co-so');
+  await admin.getByRole('button', { name: 'Thêm cơ sở' }).click();
+  const name = `VaxMS Test ${Date.now()}`;
+  await admin.getByLabel('Tên cơ sở').fill(name);
+  await admin.getByLabel('Địa chỉ').fill('1 Bạch Đằng, Hải Châu, Đà Nẵng');
+  await admin.getByRole('button', { name: 'Lưu' }).click();
+  await expect(admin.getByText(name)).toBeVisible();
+
   const doctor = await signIn(browser, 'doctor@vaxms.local');
   await doctor.goto('/staff/tai-khoan');
   await expect(doctor).toHaveURL(/\/staff$/);

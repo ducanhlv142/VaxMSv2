@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY . .
+# Shown in the site footer; empty hides it.
+ARG VITE_HOTLINE=""
+ENV VITE_HOTLINE=$VITE_HOTLINE
 RUN npm run build
 
 FROM nginx:1.29-alpine

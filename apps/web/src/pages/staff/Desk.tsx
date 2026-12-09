@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { AlertTriangle, CheckCircle2, LogIn, ScanLine, Search, Syringe, UserX, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, Select, Skeleton, Textarea } from '../../components/ui';
 import { api, ApiError, post, qs } from '../../lib/api';
@@ -36,6 +37,8 @@ export default function Desk() {
   const count = (s: AppointmentStatus[]) => all.data?.items.filter((a) => s.includes(a.status)).length ?? 0;
   const lookup = useMutation({ mutationFn: (c: string) => api<Appointment>(`/staff/appointments/by-code/${encodeURIComponent(c.trim().toUpperCase())}`), onSuccess: (a) => { setSelected(a.id); setCode(''); }, onError: (e) => toast.error(err(e)) });
 
+  if (centers.data && centers.data.length === 0)
+    return <Empty icon={<ScanLine className="size-6" />} title="Chưa có cơ sở tiêm nào" text="Hệ thống mới cài đặt: tạo cơ sở, nhóm vaccine, vaccine, rồi mở ca và nhập kho." action={<Link to="/staff/co-so" className="font-semibold text-primary">Tới trang cài đặt →</Link>} />;
   return (
     <div>
       <PageHead title="Quầy hôm nay" sub="Quét mã QR hoặc nhập mã lịch hẹn để mở đúng khách.">

@@ -20,6 +20,12 @@ describe('validateEnv', () => {
     ).toBeUndefined();
   });
 
+  it('treats empty variables (docker compose) as unset so defaults apply', () => {
+    const env = validateEnv({ APP_URL: 'http://localhost:5173', MAIL_FROM: '', PAYMENT_MODE: '' });
+    expect(env.MAIL_FROM).toBe('VaxMS <no-reply@vaxms.local>');
+    expect(env.PAYMENT_MODE).toBe('mock');
+  });
+
   it('refuses the mock gateway in production', () => {
     expect(() => validateEnv({ ...prod, PAYMENT_MODE: 'mock' })).toThrow(
       /PAYMENT_MODE=mock/,

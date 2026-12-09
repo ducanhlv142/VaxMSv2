@@ -7,6 +7,9 @@ import { ChatWidget } from '../components/ChatWidget';
 import { Avatar, ButtonLink, Logo } from '../components/ui';
 import { STAFF_ROLES, useLogout, useMe } from '../lib/auth';
 
+/** Set at build time (docker compose: HOTLINE in .env). */
+const HOTLINE: string = import.meta.env.VITE_HOTLINE ?? '';
+
 const NAV = [
   { to: '/vaccine', label: 'Vaccine' },
   { to: '/so-tiem', label: 'Sổ tiêm' },
@@ -117,7 +120,7 @@ export function PublicLayout() {
           <div className="flex flex-col gap-2">
             <strong className="text-white">Hỗ trợ</strong>
             <span>Chat với nhân viên ở góc phải màn hình</span>
-            <span>Hotline: [SỐ ĐIỆN THOẠI]</span>
+            {HOTLINE && <a href={`tel:${HOTLINE.replace(/[^\d+]/g, '')}`} className="hover:text-white">Hotline: {HOTLINE}</a>}
           </div>
         </div>
       </footer>

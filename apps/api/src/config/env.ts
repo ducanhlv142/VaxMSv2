@@ -80,7 +80,11 @@ export const envSchema = z.object({
 export type Env = z.infer<typeof envSchema>;
 
 export function validateEnv(raw: Record<string, unknown>): Env {
-  const parsed = envSchema.safeParse(raw);
+  // docker compose passes `${VAR}` of an unset VAR as "": treat it as unset so defaults apply.
+  const present = Object.fromEntries(
+    Object.entries(raw).filter(([, v]) => v !== ''),
+  );
+  const parsed = envSchema.safeParse(present);
   if (!parsed.success) {
     const issues = parsed.error.issues.map(
       (i) => `${i.path.join('.')}: ${i.message}`,

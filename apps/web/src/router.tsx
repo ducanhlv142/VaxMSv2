@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Link } from 'react-router';
+import { ErrorPage } from './components/ErrorPage';
 import { Spinner } from './components/ui';
 import { PublicLayout } from './layouts/PublicLayout';
 import { RequireAuth, STAFF_ROLES } from './lib/auth';
@@ -21,6 +22,7 @@ const Slots = lazy(() => import('./pages/staff/Slots'));
 const Inventory = lazy(() => import('./pages/staff/Inventory'));
 const VaccinesAdmin = lazy(() => import('./pages/staff/VaccinesAdmin'));
 const Users = lazy(() => import('./pages/staff/Users'));
+const Setup = lazy(() => import('./pages/staff/Setup'));
 
 const S = ({ children }: { children: ReactNode }) => <Suspense fallback={<div className="grid min-h-[40vh] place-items-center"><Spinner className="size-7" /></div>}>{children}</Suspense>;
 const Auth = ({ children }: { children: ReactNode }) => <RequireAuth><S>{children}</S></RequireAuth>;
@@ -38,6 +40,7 @@ function NotFound() {
 export const router = createBrowserRouter([
   {
     element: <PublicLayout />,
+    errorElement: <ErrorPage />,
     children: [
       { path: '/', element: <Home /> },
       { path: '/vaccine', element: <S><Vaccines /></S> },
@@ -58,6 +61,7 @@ export const router = createBrowserRouter([
   {
     path: '/staff',
     element: <RequireAuth roles={STAFF_ROLES}><S><StaffLayout /></S></RequireAuth>,
+    errorElement: <ErrorPage />,
     children: [
       { index: true, element: <S><Desk /></S> },
       { path: 'dashboard', element: <RequireAuth roles={['admin', 'staff']}><S><Dashboard /></S></RequireAuth> },
@@ -65,6 +69,7 @@ export const router = createBrowserRouter([
       { path: 'ca-tiem', element: <RequireAuth roles={['admin', 'staff']}><S><Slots /></S></RequireAuth> },
       { path: 'kho', element: <S><Inventory /></S> },
       { path: 'vaccine', element: <RequireAuth roles={['admin', 'staff']}><S><VaccinesAdmin /></S></RequireAuth> },
+      { path: 'co-so', element: <RequireAuth roles={['admin', 'staff']}><S><Setup /></S></RequireAuth> },
       { path: 'tai-khoan', element: <RequireAuth roles={['admin']}><S><Users /></S></RequireAuth> },
     ],
   },

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { BarChart3, Boxes, CalendarClock, LogOut, Menu, MessageCircle, ScanLine, Syringe, Users, X } from 'lucide-react';
+import { BarChart3, Boxes, Building2, CalendarClock, LogOut, Menu, MessageCircle, ScanLine, Syringe, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Avatar, Logo } from '../components/ui';
@@ -31,6 +31,7 @@ export function StaffLayout() {
     { to: '/staff/kho', label: 'Kho vaccine', icon: Boxes, show: true },
     { to: '/staff/vaccine', label: 'Vaccine & phác đồ', icon: Syringe, show: isStaff },
     { to: '/staff/dashboard', label: 'Dashboard', icon: BarChart3, show: isStaff },
+    { to: '/staff/co-so', label: 'Cơ sở & nhóm', icon: Building2, show: isStaff },
     { to: '/staff/tai-khoan', label: 'Tài khoản', icon: Users, show: me?.role === 'admin' },
   ];
 

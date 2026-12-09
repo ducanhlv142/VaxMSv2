@@ -15,7 +15,7 @@ Viết lại từ đồ án [VaxMS_FA24.SE34](https://github.com/ducanhlv142/Vax
 - [x] **Giai đoạn 2b:** chat realtime khách ↔ nhân viên (socket.io, xác thực bằng session)
 - [x] **Giai đoạn 3 — Tính năng mới:** lịch mũi kế tiếp theo phác đồ + email nhắc (mũi sắp tới, quá hạn, lịch hẹn ngày mai), sổ tiêm điện tử (kể cả mũi tiêm nơi khác) + xuất PDF, mã QR lịch hẹn để check-in, dashboard (doanh thu, lượt tiêm, tỉ lệ hủy/vắng, tồn kho thấp, lô sắp hết hạn)
 - [x] **Giai đoạn 4 — Giao diện mới:** React + Vite + TypeScript, Tailwind v4, tông xanh dương, hiệu ứng chuyển động (motion). Trang chủ, danh mục/chi tiết vaccine, đặt lịch 4 bước, vé lịch hẹn có QR + đếm ngược thanh toán + đổi giờ/hủy, sổ tiêm gia đình, tài khoản, chat nổi; khu nhân viên: quầy (quét mã, check-in thu tiền, chọn lô khi tiêm), chat, ca tiêm, kho, vaccine & phác đồ, dashboard, tài khoản. E2E Playwright chạy trong CI
-- [ ] **Giai đoạn 5 — Hướng dẫn deploy, backup, giám sát**
+- [x] **Giai đoạn 5 — Chạy thật:** HTTPS tự động (Caddy + Let's Encrypt), sao lưu database định kỳ có kiểm tra + script khôi phục, giám sát (health check, Uptime Kuma tuỳ chọn), giới hạn log, đăng nhập Google trên giao diện, trang cài đặt cơ sở & nhóm vaccine, hướng dẫn deploy từng bước: [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Chạy local (dev)
 
@@ -74,9 +74,11 @@ Gồm: tìm vaccine, đặt lịch → thanh toán cổng giả lập → vé đ
 
 ## Deploy (Docker Compose)
 
+Xem hướng dẫn đầy đủ (máy chủ, tên miền, thanh toán thật, sao lưu, giám sát, cập nhật): **[docs/DEPLOY.md](docs/DEPLOY.md)**. Tóm tắt:
+
 ```bash
-cp .env.example .env        # điền mật khẩu DB, SMTP, APP_URL
-docker compose up -d --build
+cp .env.example .env        # điền DOMAIN, APP_URL, mật khẩu DB, SMTP…
+docker compose --profile https up -d --build
 docker compose exec api node dist/cli/create-admin.js you@example.com "Tên bạn"
 ```
 
