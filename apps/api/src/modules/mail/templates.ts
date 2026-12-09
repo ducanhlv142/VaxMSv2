@@ -1,0 +1,81 @@
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ]!,
+  );
+
+function layout(title: string, body: string): string {
+  return `<!doctype html><html lang="vi"><body style="margin:0;background:#f4f7fa;font-family:Arial,Helvetica,sans-serif;color:#1f2933">
+<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;padding:32px">
+<tr><td style="font-size:20px;font-weight:bold;color:#0b7a75;padding-bottom:16px">VaxMS</td></tr>
+<tr><td style="font-size:18px;font-weight:bold;padding-bottom:12px">${esc(title)}</td></tr>
+<tr><td style="font-size:15px;line-height:1.6">${body}</td></tr>
+<tr><td style="font-size:12px;color:#7b8794;padding-top:24px">Email tự động từ hệ thống VaxMS, vui lòng không trả lời.</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function button(url: string, label: string): string {
+  return `<p style="padding:16px 0"><a href="${esc(url)}" style="background:#0b7a75;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(label)}</a></p>
+<p style="font-size:13px;color:#52606d">Nếu nút không hoạt động, mở liên kết này: <br>${esc(url)}</p>`;
+}
+
+const hhmm = (d: Date) =>
+  d.toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+
+export const templates = {
+  verifyEmail(name: string, url: string, expiresAt: Date) {
+    const subject = 'Xác thực email tài khoản VaxMS';
+    return {
+      subject,
+      html: layout(
+        subject,
+        `<p>Chào ${esc(name)},</p><p>Bấm nút bên dưới để xác thực email và kích hoạt tài khoản.</p>${button(url, 'Xác thực email')}<p>Liên kết hết hạn lúc ${hhmm(expiresAt)}.</p>`,
+      ),
+      text: `Chào ${name},\nMở liên kết sau để xác thực email: ${url}\nHết hạn lúc ${hhmm(expiresAt)}.`,
+    };
+  },
+  alreadyRegistered(url: string) {
+    const subject = 'Có người vừa đăng ký VaxMS bằng email của bạn';
+    return {
+      subject,
+      html: layout(
+        subject,
+        `<p>Email này đã có tài khoản VaxMS. Nếu bạn vừa đăng ký, hãy đăng nhập. Quên mật khẩu thì đặt lại tại đây:</p>${button(url, 'Đặt lại mật khẩu')}<p>Nếu không phải bạn, cứ bỏ qua email này.</p>`,
+      ),
+      text: `Email này đã có tài khoản VaxMS. Quên mật khẩu: ${url}. Nếu không phải bạn, bỏ qua email này.`,
+    };
+  },
+  resetPassword(url: string, expiresAt: Date) {
+    const subject = 'Đặt mật khẩu VaxMS';
+    return {
+      subject,
+      html: layout(
+        subject,
+        `<p>Bấm nút bên dưới để đặt mật khẩu mới.</p>${button(url, 'Đặt mật khẩu')}<p>Liên kết dùng được một lần, hết hạn lúc ${hhmm(expiresAt)}. Nếu bạn không yêu cầu, cứ bỏ qua email này.</p>`,
+      ),
+      text: `Đặt mật khẩu mới: ${url}\nDùng một lần, hết hạn lúc ${hhmm(expiresAt)}.`,
+    };
+  },
+  passwordChanged() {
+    const subject = 'Mật khẩu VaxMS vừa được thay đổi';
+    return {
+      subject,
+      html: layout(
+        subject,
+        `<p>Mật khẩu tài khoản của bạn vừa được thay đổi và mọi thiết bị khác đã bị đăng xuất. Nếu không phải bạn, hãy dùng chức năng quên mật khẩu ngay.</p>`,
+      ),
+      text: 'Mật khẩu tài khoản VaxMS vừa được thay đổi. Nếu không phải bạn, hãy đặt lại mật khẩu ngay.',
+    };
+  },
+};

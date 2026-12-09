@@ -1,0 +1,46 @@
+# Production-like stack: MySQL + API. The web app joins in the next phase.
+#   cp .env.example .env   # fill in
+#   docker compose up -d --build
+#   docker compose exec api node dist/cli/create-admin.js you@example.com "Your Name"
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: vaxms
+      MYSQL_USER: vaxms
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uvaxms", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./apps/api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      APP_URL: ${APP_URL:?set APP_URL in .env}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      DB_HOST: db
+      DB_USER: vaxms
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: vaxms
+      # Private compose network only: lets mysql2 do caching_sha2 auth without TLS.
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+      SMTP_URL: ${SMTP_URL:?set SMTP_URL in .env}
+      MAIL_FROM: ${MAIL_FROM}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  db-data:
