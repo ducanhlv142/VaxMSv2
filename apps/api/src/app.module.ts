@@ -6,29 +6,20 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { validateEnv, type Env } from './config/env.js';
+import { trustedOrigins, validateEnv, type Env } from './config/env.js';
+
+export { trustedOrigins };
 import { dataSourceOptions } from './database/options.js';
 import { AccessPolicy } from './modules/auth/access.policy.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingModule } from './modules/booking/booking.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
 import { HealthController } from './modules/health/health.controller.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { PatientsModule } from './modules/patients/patients.module.js';
 import { UsersModule } from './modules/users/users.module.js';
-
-export function trustedOrigins(
-  env: Pick<Env, 'APP_URL' | 'TRUSTED_ORIGINS' | 'PUBLIC_API_URL'>,
-): string[] {
-  const origins = new Set([
-    new URL(env.APP_URL).origin,
-    ...env.TRUSTED_ORIGINS,
-  ]);
-  // The API's own pages (the mock gateway's checkout) post back to it.
-  if (env.PUBLIC_API_URL) origins.add(new URL(env.PUBLIC_API_URL).origin);
-  return [...origins];
-}
 
 @Module({
   imports: [
@@ -88,6 +79,7 @@ export function trustedOrigins(
     PatientsModule,
     CatalogModule,
     BookingModule,
+    ChatModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

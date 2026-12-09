@@ -22,7 +22,8 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "create-admin": "node dist/cli/create-admin.js",
     "migration:generate": "nest build && typeorm migration:generate -d dist/database/data-source.js",
-    "migration:run": "typeorm migration:run -d dist/database/data-source.js"
+    "migration:run": "typeorm migration:run -d dist/database/data-source.js",
+    "migration:register": "node scripts/register-migrations.mjs && prettier --write src/database/migrations/index.ts"
   },
   "dependencies": {
     "@nestjs/authentication": "^1.0.0",
@@ -63,6 +64,7 @@
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
+    "socket.io-client": "^4.8.4",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "typescript": "^6.0.2",

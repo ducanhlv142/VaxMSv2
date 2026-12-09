@@ -13,6 +13,7 @@ import {
   VaccineCategory,
   VaccineDose,
 } from './catalog.entity.js';
+import { ChatMessage, Conversation } from './chat.entity.js';
 import { EmailToken } from './email-token.entity.js';
 import { Patient } from './patient.entity.js';
 import { User } from './user.entity.js';
@@ -23,6 +24,8 @@ export {
   AuditLog,
   AuthSession,
   Center,
+  ChatMessage,
+  Conversation,
   EmailToken,
   InventoryLot,
   Patient,
@@ -51,4 +54,6 @@ export const ENTITIES = [
   Appointment,
   PaymentTransaction,
   VaccinationRecord,
+  Conversation,
+  ChatMessage,
 ];

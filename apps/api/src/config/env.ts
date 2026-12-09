@@ -116,3 +116,16 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   }
   return env;
 }
+
+/** Origins whose pages may use the session cookie: the web app, extra ones from env, and the API's own pages. */
+export function trustedOrigins(
+  env: Pick<Env, 'APP_URL' | 'TRUSTED_ORIGINS' | 'PUBLIC_API_URL'>,
+): string[] {
+  const origins = new Set([
+    new URL(env.APP_URL).origin,
+    ...env.TRUSTED_ORIGINS,
+  ]);
+  // The API's own pages (the mock gateway's checkout) post back to it.
+  if (env.PUBLIC_API_URL) origins.add(new URL(env.PUBLIC_API_URL).origin);
+  return [...origins];
+}
